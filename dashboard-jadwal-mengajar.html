@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Jadwal Mengajar</title>
+<style>
+  :root{
+    --bg:#f4f6fb; --card:#ffffff; --text:#1e2433; --muted:#6b7488; --line:#e4e8f1;
+    --primary:#4f46e5; --primary-soft:#eef0ff; --radius:14px;
+    --shadow:0 1px 2px rgba(20,30,60,.06),0 4px 14px rgba(20,30,60,.05);
+    --ok:#15803d; --ok-bg:#dcfce7; --warn:#b45309; --warn-bg:#fef3c7; --err:#b91c1c; --err-bg:#fee2e2;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+  .wrap{max-width:1280px;margin:0 auto;padding:24px 20px 48px}
+
+  header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:18px}
+  header h1{font-size:24px;letter-spacing:-.3px}
+  header p{color:var(--muted);font-size:14px;margin-top:2px}
+  .head-right{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+  .clock{background:var(--card);padding:8px 14px;border-radius:999px;box-shadow:var(--shadow);font-size:13px;color:var(--muted)}
+  .clock b{color:var(--text)}
+
+  .btn{border:1px solid var(--line);background:var(--card);color:var(--text);padding:8px 12px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);display:inline-flex;align-items:center;gap:6px;transition:.15s}
+  .btn:hover{border-color:var(--primary);color:var(--primary)}
+  .btn:disabled{opacity:.6;cursor:wait}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  .btn-primary:hover{background:#4338ca;border-color:#4338ca;color:#fff}
+
+  .banner{border-radius:var(--radius);padding:11px 15px;margin-bottom:16px;font-size:13px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;box-shadow:var(--shadow)}
+  .banner.demo{background:#fffbeb;border:1px solid #fde68a;color:#92400e}
+  .banner.error{background:var(--err-bg);border:1px solid #fecaca;color:var(--err)}
+  .banner.live{background:var(--card);border:1px solid var(--line);color:var(--muted)}
+  .banner .left{display:flex;align-items:center;gap:8px;flex:1;min-width:220px}
+  .banner .actions{display:flex;gap:8px;align-items:center}
+  .pill{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px}
+  .pill.ok{background:var(--ok-bg);color:var(--ok)}
+  .pill.warn{background:var(--warn-bg);color:var(--warn)}
+  .pill.err{background:var(--err-bg);color:var(--err)}
+  .pill.muted{background:var(--bg);color:var(--muted)}
+
+  .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin-bottom:20px}
+  .stat{background:var(--card);border-radius:var(--radius);padding:16px 18px;box-shadow:var(--shadow)}
+  .stat small{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px}
+  .stat strong{display:block;font-size:28px;margin-top:4px}
+
+  .toolbar{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);
+    display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin-bottom:18px}
+  .toolbar input,.toolbar select{border:1px solid var(--line);background:#fff;padding:9px 12px;border-radius:10px;font-size:14px;color:var(--text);outline:none}
+  .toolbar input:focus,.toolbar select:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+  .toolbar input{flex:1;min-width:180px}
+  .seg{display:inline-flex;flex-wrap:wrap;background:var(--bg);border-radius:10px;padding:3px;gap:2px}
+  .seg button{border:0;background:transparent;padding:7px 12px;border-radius:8px;font-size:13px;cursor:pointer;color:var(--muted);font-weight:600}
+  .seg button.active{background:var(--card);color:var(--primary);box-shadow:var(--shadow)}
+
+  .days{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px}
+  .days button{border:1px solid var(--line);background:var(--card);padding:8px 16px;border-radius:999px;font-size:13px;font-weight:600;cursor:pointer;color:var(--muted);transition:.15s}
+  .days button:hover{border-color:var(--primary);color:var(--primary)}
+  .days button.active{background:var(--primary);border-color:var(--primary);color:#fff}
+
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-bottom:14px;font-size:13px;color:var(--muted)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+
+  .panel{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);overflow:auto}
+
+  /* ---------- GRID MINGGUAN ---------- */
+  table.grid{width:100%;border-collapse:collapse;min-width:900px}
+  table.grid th,table.grid td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:8px;vertical-align:top}
+  table.grid th:last-child,table.grid td:last-child{border-right:0}
+  table.grid thead th{background:#fafbff;font-size:13px;position:sticky;top:0;z-index:2;padding:12px 8px}
+  table.grid thead th.today{color:var(--primary);background:var(--primary-soft)}
+  table.grid td.time{width:120px;background:#fafbff;font-weight:700;font-size:13px;white-space:nowrap}
+  table.grid td.time small{display:block;color:var(--muted);font-weight:500;margin-top:2px}
+  table.grid td.today{background:rgba(79,70,229,.03)}
+  .cell{display:flex;flex-direction:column;gap:8px;min-height:60px}
+  .empty{color:#c3c9d8;text-align:center;font-size:13px;margin:auto}
+
+  .session{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 9%,#fff);border-radius:10px;padding:8px 10px;font-size:12.5px}
+  .session b{display:block;font-size:13.5px}
+  .session .sub{color:var(--text);margin-top:1px}
+  .session .tch{color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:5px}
+  .session .tch i{width:8px;height:8px;border-radius:50%;background:var(--c);display:inline-block}
+  .session .note,.chip .note{color:var(--muted);font-size:11.5px;margin-top:4px;font-style:italic}
+
+  /* ---------- DAFTAR & TABEL MASTER ---------- */
+  table.list{width:100%;border-collapse:collapse;min-width:720px}
+  table.list th{background:#fafbff;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);padding:12px 14px;border-bottom:1px solid var(--line)}
+  table.list td{padding:12px 14px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+  table.list tr.row-hour td:first-child{font-weight:700;white-space:nowrap;width:150px}
+  table.list tr:hover{background:#fafbff}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 9%,#fff);border-radius:10px;padding:7px 11px;font-size:12.5px;min-width:170px}
+  .chip .d{font-size:11px;font-weight:700;color:var(--c);text-transform:uppercase;letter-spacing:.5px}
+  .chip b{display:block;font-size:13.5px}
+  .chip .t{color:var(--muted);margin-top:2px}
+  .badge{display:inline-block;background:var(--primary-soft);color:var(--primary);font-weight:700;font-size:12px;padding:3px 9px;border-radius:999px}
+  .name-cell{display:inline-flex;align-items:center;gap:8px;font-weight:600}
+
+  .nores{padding:40px;text-align:center;color:var(--muted)}
+  footer{margin-top:18px;text-align:center;font-size:12px;color:var(--muted)}
+
+  /* ---------- MODAL PENGATURAN API ---------- */
+  .modal-backdrop{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;padding:16px;z-index:50}
+  .modal-backdrop.open{display:flex}
+  .modal{background:var(--card);border-radius:16px;max-width:520px;width:100%;padding:22px;box-shadow:0 20px 50px rgba(15,23,42,.22)}
+  .modal h2{font-size:18px;margin-bottom:6px}
+  .modal p{font-size:13px;color:var(--muted);margin-bottom:14px}
+  .modal label{display:block;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-bottom:6px}
+  .modal input{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:13.5px;outline:none;margin-bottom:10px}
+  .modal input:focus{border-color:var(--primary);box-shadow:0 0 0 3px var(--primary-soft)}
+  .modal .hint{background:var(--bg);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted);margin-bottom:16px}
+  .modal .hint code{background:#e2e8f0;padding:1px 5px;border-radius:4px;color:var(--text)}
+  .modal-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+
+  @media (max-width:640px){
+    header h1{font-size:20px}
+    .toolbar{flex-direction:column;align-items:stretch}
+    .seg{width:100%}
+    .seg button{flex:1;text-align:center}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>📚 Jadwal Mengajar Teacher</h1>
+      <p id="subtitle">Jam kerja 09.00 – 18.00 · 1 sesi = 1 jam</p>
+    </div>
+    <div class="head-right">
+      <div class="clock" id="clock"></div>
+      <button type="button" class="btn" id="btnRefresh" title="Muat ulang data dari Google Sheets">🔄 Refresh</button>
+      <button type="button" class="btn" id="btnApi" title="Atur URL Web App Google Apps Script">⚙️ API</button>
+    </div>
+  </header>
+
+  <div id="statusBanner" class="banner demo"></div>
+
+  <section class="stats">
+    <div class="stat"><small>Total Sesi</small><strong id="sTotal">0</strong></div>
+    <div class="stat"><small>Teacher</small><strong id="sTeacher">0</strong></div>
+    <div class="stat"><small>Murid</small><strong id="sStudent">0</strong></div>
+    <div class="stat"><small>Jam Paling Ramai</small><strong id="sBusy">-</strong></div>
+  </section>
+
+  <section class="toolbar">
+    <input type="search" id="q" placeholder="Cari murid, materi, atau catatan…">
+    <select id="fTeacher"><option value="">Semua Teacher</option></select>
+    <div class="seg" id="viewSwitch">
+      <button type="button" data-v="grid" class="active">Grid Mingguan</button>
+      <button type="button" data-v="list">Daftar per Jam</button>
+      <button type="button" data-v="teachers">Data Guru</button>
+      <button type="button" data-v="students">Data Murid</button>
+    </div>
+  </section>
+
+  <div class="days" id="dayTabs"></div>
+  <div class="legend" id="legend"></div>
+
+  <div class="panel" id="panel"></div>
+
+  <footer id="footerText">Dashboard frontend · Mode Demo (belum terhubung ke URL Apps Script).</footer>
+</div>
+
+<!-- Modal Pengaturan URL Apps Script -->
+<div class="modal-backdrop" id="apiModal" aria-hidden="true">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="apiModalTitle">
+    <h2 id="apiModalTitle">Koneksi API Google Apps Script</h2>
+    <p>Tempel URL Web App (berakhiran <code>/exec</code>) dari Google Apps Script untuk membaca data Guru, Murid, dan Jadwal secara live.</p>
+    <label for="apiUrlInput">URL Web App Apps Script</label>
+    <input type="url" id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec">
+    <div class="hint">
+      URL yang disimpan di sini tersimpan di browser ini (<code>localStorage</code>) untuk pengujian cepat.
+      Untuk publikasi permanen di Vercel, tempel URL tersebut ke konstanta <code>CONFIG.API_URL</code> di dalam file HTML.
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="btn" id="btnUseDemo">Pakai Data Demo</button>
+      <button type="button" class="btn" id="btnCloseModal">Batal</button>
+      <button type="button" class="btn btn-primary" id="btnSaveApi">Simpan &amp; Muat Data</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ===================== KONFIGURASI API =====================
+   Tempel URL Web App Google Apps Script Anda di API_URL sebelum deploy ke Vercel.
+   Contoh: "https://script.google.com/macros/s/AKfycb.../exec"
+   =========================================================== */
+const CONFIG = {
+  API_URL: "",
+  AUTO_REFRESH_MS: 5 * 60 * 1000
+};
+
+const STORAGE_KEY_API = "jadwal_apps_script_url";
+const DAYS_ALL = ["Senin","Selasa","Rabu","Kamis","Jumat","Sabtu","Minggu"];
+const FALLBACK_COLORS = ["#4f46e5","#0ea5a4","#e11d74","#f59e0b","#7c3aed","#16a34a","#2563eb","#dc2626"];
+
+/* ===================== DATA DEMO BAWAAN ===================== */
+const DEMO_DATA = {
+  teachers: [
+    {id:"G-001", name:"Bu Rina",  color:"#4f46e5", subject:"Matematika",                         contact:"0812-1001-0001", status:"Aktif"},
+    {id:"G-002", name:"Pak Andi", color:"#0ea5a4", subject:"Bahasa Inggris",                     contact:"0812-1001-0002", status:"Aktif"},
+    {id:"G-003", name:"Bu Sinta", color:"#e11d74", subject:"Kimia / Biologi / Bahasa Indonesia", contact:"0812-1001-0003", status:"Aktif"},
+    {id:"G-004", name:"Pak Budi", color:"#f59e0b", subject:"Fisika / Pemrograman",               contact:"0812-1001-0004", status:"Aktif"}
+  ],
+  students: [
+    {id:"M-001", name:"Alya Putri",     level:"SMA Kelas 11", parent:"Ibu Dewi",     contact:"0813-2001-0001", status:"Aktif"},
+    {id:"M-002", name:"Raka Pratama",   level:"SMA Kelas 10", parent:"Bapak Hendra", contact:"0813-2001-0002", status:"Aktif"},
+    {id:"M-003", name:"Dimas Saputra",  level:"SMA Kelas 12", parent:"Ibu Lestari",  contact:"0813-2001-0003", status:"Aktif"},
+    {id:"M-004", name:"Nadia Safitri",  level:"SMP Kelas 9",  parent:"Bapak Agus",   contact:"0813-2001-0004", status:"Aktif"},
+    {id:"M-005", name:"Fikri Ramadhan", level:"SMA Kelas 10", parent:"Ibu Maya",     contact:"0813-2001-0005", status:"Aktif"},
+    {id:"M-006", name:"Salsa Amelia",   level:"SMP Kelas 8",  parent:"Bapak Rudi",   contact:"0813-2001-0006", status:"Aktif"},
+    {id:"M-007", name:"Bima Adi",       level:"SMK Kelas 11", parent:"Ibu Sari",     contact:"0813-2001-0007", status:"Aktif"},
+    {id:"M-008", name:"Citra Lestari",  level:"SMA Kelas 11", parent:"Bapak Wahyu",  contact:"0813-2001-0008", status:"Aktif"},
+    {id:"M-009", name:"Gilang Mahesa",  level:"SMA Kelas 12", parent:"Ibu Nina",     contact:"0813-2001-0009", status:"Aktif"},
+    {id:"M-010", name:"Hana Wijaya",    level:"SMP Kelas 9",  parent:"Bapak Anton",  contact:"0813-2001-0010", status:"Aktif"},
+    {id:"M-011", name:"Farah Nabila",   level:"SMA Kelas 10", parent:"Ibu Rini",     contact:"0813-2001-0011", status:"Aktif"}
+  ],
+  schedule: [
+    {id:"J-001", day:0, hour:9,  student:"Alya Putri",     subject:"Matematika",       teacher:"Bu Rina",  status:"Aktif", notes:""},
+    {id:"J-002", day:0, hour:9,  student:"Raka Pratama",   subject:"Bahasa Inggris",   teacher:"Pak Andi", status:"Aktif", notes:""},
+    {id:"J-003", day:0, hour:10, student:"Dimas Saputra",  subject:"Fisika",           teacher:"Pak Budi", status:"Aktif", notes:""},
+    {id:"J-004", day:0, hour:13, student:"Nadia Safitri",  subject:"Kimia",            teacher:"Bu Sinta", status:"Aktif", notes:""},
+    {id:"J-005", day:0, hour:13, student:"Fikri Ramadhan", subject:"Matematika",       teacher:"Bu Rina",  status:"Aktif", notes:""},
+    {id:"J-006", day:0, hour:15, student:"Salsa Amelia",   subject:"Bahasa Indonesia", teacher:"Bu Sinta", status:"Aktif", notes:""},
+    {id:"J-007", day:1, hour:9,  student:"Bima Adi",       subject:"Python Dasar",     teacher:"Pak Budi", status:"Aktif", notes:""},
+    {id:"J-008", day:1, hour:10, student:"Alya Putri",     subject:"Bahasa Inggris",   teacher:"Pak Andi", status:"Aktif", notes:""},
+    {id:"J-009", day:1, hour:10, student:"Citra Lestari",  subject:"Biologi",          teacher:"Bu Sinta", status:"Aktif", notes:""},
+    {id:"J-010", day:1, hour:14, student:"Raka Pratama",   subject:"Matematika",       teacher:"Bu Rina",  status:"Aktif", notes:""},
+    {id:"J-011", day:1, hour:16, student:"Gilang Mahesa",  subject:"Fisika",           teacher:"Pak Budi", status:"Aktif", notes:""},
+    {id:"J-012", day:2, hour:9,  student:"Nadia Safitri",  subject:"Matematika",       teacher:"Bu Rina",  status:"Aktif", notes:""},
+    {id:"J-013", day:2, hour:9,  student:"Dimas Saputra",  subject:"Bahasa Inggris",   teacher:"Pak Andi", status:"Aktif", notes:""},
+    {id:"J-014", day:2, hour:9,  student:"Citra Lestari",  subject:"Kimia",            teacher:"Bu Sinta", status:"Aktif", notes:""},
+    {id:"J-015", day:2, hour:11, student:"Hana Wijaya",    subject:"Bahasa Indonesia", teacher:"Bu Sinta", status:"Aktif", notes:""},
+    {id:"J-016", day:2, hour:15, student:"Bima Adi",       subject:"Web Programming",  teacher:"Pak Budi", status:"Aktif", notes:""},
+    {id:"J-017", day:2, hour:17, student:"Farah Nabila",   subject:"Matematika",       teacher:"Bu Rina",  status:"Aktif", notes:""},
+    {id:"J-018", day:3, hour:10, student:"Gilang Mahesa",  subject:"Bahasa Inggris",   teacher:"Pak Andi", status:"Aktif", notes:""},
+    {id:"J-019", day:3, hour:10, student:"Salsa Amelia",   subject:"Matematika",       teacher:"Bu Rina",  status:"Aktif", notes:""},
+    {id:"J-020", day:3, hour:13, student:"Hana Wijaya",    subject:"Biologi",          teacher:"Bu Sinta", status:"Aktif", notes:""},
+    {id:"J-021", day:3, hour:14, student:"Fikri Ramadhan", subject:"Fisika",           teacher:"Pak Budi", status:"Aktif", notes:""},
+    {id:"J-022", day:3, hour:16, student:"Farah Nabila",   subject:"Bahasa Inggris",   teacher:"Pak Andi", status:"Aktif", notes:""},
+    {id:"J-023", day:4, hour:9,  student:"Alya Putri",     subject:"Kimia",            teacher:"Bu Sinta", status:"Aktif", notes:""},
+    {id:"J-024", day:4, hour:11, student:"Raka Pratama",   subject:"Python Dasar",     teacher:"Pak Budi", status:"Aktif", notes:""},
+    {id:"J-025", day:4, hour:11, student:"Citra Lestari",  subject:"Matematika",       teacher:"Bu Rina",  status:"Aktif", notes:""},
+    {id:"J-026", day:4, hour:15, student:"Dimas Saputra",  subject:"Matematika",       teacher:"Bu Rina",  status:"Aktif", notes:""},
+    {id:"J-027", day:4, hour:15, student:"Nadia Safitri",  subject:"Bahasa Inggris",   teacher:"Pak Andi", status:"Aktif", notes:""},
+    {id:"J-028", day:5, hour:9,  student:"Fikri Ramadhan", subject:"Bahasa Inggris",   teacher:"Pak Andi", status:"Aktif", notes:""},
+    {id:"J-029", day:5, hour:10, student:"Bima Adi",       subject:"Matematika",       teacher:"Bu Rina",  status:"Aktif", notes:""},
+    {id:"J-030", day:5, hour:10, student:"Hana Wijaya",    subject:"Fisika",           teacher:"Pak Budi", status:"Aktif", notes:""},
+    {id:"J-031", day:5, hour:13, student:"Gilang Mahesa",  subject:"Kimia",            teacher:"Bu Sinta", status:"Aktif", notes:""}
+  ]
+};
+
+/* ===================== STATE APLIKASI ===================== */
+const pad = n => String(n).padStart(2, "0");
+const range = h => `${pad(h)}.00 – ${pad(h + 1)}.00`;
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+}[c]));
+const safeColor = c => /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(String(c || "").trim())
+  ? String(c).trim()
+  : "#64748b";
+
+const $ = id => document.getElementById(id);
+
+const state = {
+  day: "all",
+  teacher: "",
+  q: "",
+  view: "grid",
+  teachers: [],
+  students: [],
+  schedule: [],
+  teacherColors: {},
+  mode: "demo", // "demo" | "live"
+  loading: false,
+  error: "",
+  lastSync: null,
+  spreadsheetName: ""
+};
+
+// hari ini (0=Senin .. 6=Minggu)
+const jsDay = new Date().getDay();
+const todayIdx = jsDay === 0 ? 6 : jsDay - 1;
+
+function getActiveApiUrl(){
+  const qsApi = new URLSearchParams(window.location.search).get("api");
+  if(qsApi && qsApi.trim()) return qsApi.trim();
+  if(CONFIG.API_URL && CONFIG.API_URL.trim()) return CONFIG.API_URL.trim();
+  try{
+    const saved = localStorage.getItem(STORAGE_KEY_API);
+    return saved ? saved.trim() : "";
+  }catch{
+    return "";
+  }
+}
+
+function activeDays(){
+  const hasSunday = state.schedule.some(s => Number(s.day) === 6);
+  return hasSunday ? DAYS_ALL : DAYS_ALL.slice(0, 6);
+}
+
+function activeHours(){
+  let minH = 9;
+  let maxH = 17;
+  state.schedule.forEach(s => {
+    const h = Number(s.hour);
+    if(!Number.isNaN(h)){
+      if(h < minH) minH = h;
+      if(h > maxH) maxH = h;
+    }
+  });
+  const list = [];
+  for(let h = minH; h <= maxH; h++) list.push(h);
+  return list;
+}
+
+function applyDataset(data, meta){
+  const teachers = Array.isArray(data.teachers) ? data.teachers : [];
+  const students = Array.isArray(data.students) ? data.students : [];
+  const schedule = Array.isArray(data.schedule) ? data.schedule : [];
+
+  const colorMap = {};
+  let idx = 0;
+  teachers.forEach(t => {
+    if(!t || !t.name) return;
+    colorMap[t.name] = safeColor(t.color || FALLBACK_COLORS[idx % FALLBACK_COLORS.length]);
+    idx++;
+  });
+  schedule.forEach(s => {
+    if(s && s.teacher && !colorMap[s.teacher]){
+      colorMap[s.teacher] = FALLBACK_COLORS[idx % FALLBACK_COLORS.length];
+      idx++;
+    }
+  });
+
+  state.teachers = teachers;
+  state.students = students;
+  state.schedule = schedule;
+  state.teacherColors = colorMap;
+  state.mode = meta.mode;
+  state.lastSync = meta.lastSync || null;
+  state.spreadsheetName = meta.spreadsheetName || "";
+  state.error = meta.error || "";
+
+  rebuildDynamicControls();
+  renderStats();
+  renderStatusBanner();
+  render();
+}
+
+async function loadData(force){
+  const apiUrl = getActiveApiUrl();
+  if(!apiUrl){
+    applyDataset(DEMO_DATA, { mode:"demo", lastSync:null, error:"" });
+    return;
+  }
+
+  state.loading = true;
+  state.error = "";
+  renderStatusBanner();
+  $("btnRefresh").disabled = true;
+
+  try{
+    const sep = apiUrl.includes("?") ? "&" : "?";
+    const url = force ? `${apiUrl}${sep}_ts=${Date.now()}` : apiUrl;
+    // Jangan kirim custom header agar tidak memicu CORS preflight ke Apps Script
+    const res = await fetch(url, { redirect:"follow" });
+    if(!res.ok){
+      throw new Error(`HTTP ${res.status} (${res.statusText || "Gagal mengambil data"})`);
+    }
+    const json = await res.json();
+    if(!json || json.ok !== true){
+      throw new Error((json && json.error) || "Format respons API Apps Script tidak valid.");
+    }
+
+    applyDataset(json, {
+      mode: "live",
+      lastSync: new Date(),
+      spreadsheetName: json.spreadsheetName || "Google Sheets",
+      error: ""
+    });
+  }catch(err){
+    state.error = err && err.message ? err.message : "Gagal terhubung ke API Google Apps Script.";
+    if(state.schedule.length === 0 && state.teachers.length === 0 && state.students.length === 0){
+      applyDataset(DEMO_DATA, {
+        mode: "demo",
+        lastSync: null,
+        error: state.error
+      });
+    }else{
+      renderStatusBanner();
+    }
+  }finally{
+    state.loading = false;
+    $("btnRefresh").disabled = false;
+    renderStatusBanner();
+  }
+}
+
+function filteredSchedule(){
+  const q = state.q.trim().toLowerCase();
+  return state.schedule.filter(s =>
+    (state.day === "all" || Number(s.day) === Number(state.day)) &&
+    (!state.teacher || s.teacher === state.teacher) &&
+    (!q ||
+      String(s.student || "").toLowerCase().includes(q) ||
+      String(s.subject || "").toLowerCase().includes(q) ||
+      String(s.notes || "").toLowerCase().includes(q) ||
+      String(s.teacher || "").toLowerCase().includes(q))
+  );
+}
+
+function sessionCard(s, withDay=false){
+  const c = safeColor(state.teacherColors[s.teacher]);
+  const noteHtml = s.notes ? `<div class="note">📝 ${esc(s.notes)}</div>` : "";
+  if(withDay){
+    return `<div class="chip" style="--c:${c}">
+      <span class="d">${esc(DAYS_ALL[s.day] || "-")}</span>
+      <b>${esc(s.student)}</b>
+      <div>${esc(s.subject)}</div>
+      <div class="t">👤 ${esc(s.teacher)}</div>${noteHtml}</div>`;
+  }
+  return `<div class="session" style="--c:${c}">
+    <b>${esc(s.student)}</b>
+    <div class="sub">${esc(s.subject)}</div>
+    <div class="tch"><i></i>${esc(s.teacher)}</div>${noteHtml}</div>`;
+}
+
+function renderGrid(data){
+  const days = activeDays();
+  const hours = activeHours();
+  const cols = state.day === "all" ? days.map((_, i) => i) : [Number(state.day)];
+  if(cols.length === 0 || hours.length === 0){
+    return `<div class="nores">Belum ada jadwal yang ditampilkan.</div>`;
+  }
+
+  let h = `<table class="grid"><thead><tr><th>Jam</th>`;
+  cols.forEach(d => {
+    const isToday = d === todayIdx;
+    h += `<th class="${isToday ? "today" : ""}">${esc(days[d] || DAYS_ALL[d])}${isToday ? " · hari ini" : ""}</th>`;
+  });
+  h += `</tr></thead><tbody>`;
+
+  hours.forEach(hr => {
+    h += `<tr><td class="time">${range(hr)}<small>1 jam</small></td>`;
+    cols.forEach(d => {
+      const items = data.filter(s => Number(s.day) === d && Number(s.hour) === hr);
+      h += `<td class="${d === todayIdx ? "today" : ""}"><div class="cell">` +
+        (items.length ? items.map(s => sessionCard(s)).join("") : `<span class="empty">—</span>`) +
+        `</div></td>`;
+    });
+    h += `</tr>`;
+  });
+  return h + `</tbody></table>`;
+}
+
+function renderList(data){
+  const hours = activeHours();
+  let h = `<table class="list"><thead><tr><th>Jam</th><th>Jumlah</th><th>Sesi (hari · murid · materi · teacher)</th></tr></thead><tbody>`;
+  let any = false;
+  hours.forEach(hr => {
+    const items = data.filter(s => Number(s.hour) === hr).sort((a, b) => a.day - b.day);
+    if(!items.length) return;
+    any = true;
+    h += `<tr class="row-hour"><td>${range(hr)}</td>
+      <td><span class="badge">${items.length} sesi</span></td>
+      <td><div class="chips">${items.map(s => sessionCard(s, true)).join("")}</div></td></tr>`;
+  });
+  if(!any) return `<div class="nores">Tidak ada jadwal yang cocok dengan filter.</div>`;
+  return h + `</tbody></table>`;
+}
+
+function statusPillHtml(status){
+  const s = String(status || "Aktif").trim();
+  const lower = s.toLowerCase();
+  const cls = (lower === "nonaktif" || lower === "libur" || lower === "batal") ? "warn" : "ok";
+  return `<span class="pill ${cls}">${esc(s)}</span>`;
+}
+
+function renderTeachers(){
+  const q = state.q.trim().toLowerCase();
+  const countByTeacher = {};
+  state.schedule.forEach(s => {
+    countByTeacher[s.teacher] = (countByTeacher[s.teacher] || 0) + 1;
+  });
+
+  const rows = state.teachers.filter(t =>
+    (!state.teacher || t.name === state.teacher) &&
+    (!q ||
+      String(t.name || "").toLowerCase().includes(q) ||
+      String(t.subject || "").toLowerCase().includes(q) ||
+      String(t.id || "").toLowerCase().includes(q))
+  );
+
+  if(!rows.length) return `<div class="nores">Tidak ada data guru yang cocok.</div>`;
+
+  let h = `<table class="list"><thead><tr>
+    <th>ID</th><th>Nama Guru</th><th>Bidang / Mapel</th><th>Kontak</th><th>Total Sesi</th><th>Status</th>
+  </tr></thead><tbody>`;
+  rows.forEach(t => {
+    const c = safeColor(state.teacherColors[t.name] || t.color);
+    h += `<tr>
+      <td><code>${esc(t.id || "-")}</code></td>
+      <td><span class="name-cell"><i class="dot" style="background:${c}"></i>${esc(t.name)}</span></td>
+      <td>${esc(t.subject || "-")}</td>
+      <td>${esc(t.contact || "-")}</td>
+      <td><span class="badge">${countByTeacher[t.name] || 0} sesi</span></td>
+      <td>${statusPillHtml(t.status)}</td>
+    </tr>`;
+  });
+  return h + `</tbody></table>`;
+}
+
+function renderStudents(){
+  const q = state.q.trim().toLowerCase();
+  const countByStudent = {};
+  state.schedule.forEach(s => {
+    if(!state.teacher || s.teacher === state.teacher){
+      countByStudent[s.student] = (countByStudent[s.student] || 0) + 1;
+    }
+  });
+
+  const rows = state.students.filter(m => {
+    const matchesTeacher = !state.teacher || state.schedule.some(s => s.student === m.name && s.teacher === state.teacher);
+    const matchesQ = !q ||
+      String(m.name || "").toLowerCase().includes(q) ||
+      String(m.level || "").toLowerCase().includes(q) ||
+      String(m.parent || "").toLowerCase().includes(q) ||
+      String(m.id || "").toLowerCase().includes(q);
+    return matchesTeacher && matchesQ;
+  });
+
+  if(!rows.length) return `<div class="nores">Tidak ada data murid yang cocok.</div>`;
+
+  let h = `<table class="list"><thead><tr>
+    <th>ID</th><th>Nama Murid</th><th>Kelas / Level</th><th>Orang Tua / Wali</th><th>Kontak</th><th>Total Sesi</th><th>Status</th>
+  </tr></thead><tbody>`;
+  rows.forEach(m => {
+    h += `<tr>
+      <td><code>${esc(m.id || "-")}</code></td>
+      <td><b>${esc(m.name)}</b></td>
+      <td>${esc(m.level || "-")}</td>
+      <td>${esc(m.parent || "-")}</td>
+      <td>${esc(m.contact || "-")}</td>
+      <td><span class="badge">${countByStudent[m.name] || 0} sesi</span></td>
+      <td>${statusPillHtml(m.status)}</td>
+    </tr>`;
+  });
+  return h + `</tbody></table>`;
+}
+
+function renderStats(){
+  $("sTotal").textContent = state.schedule.length;
+  const teacherCount = state.teachers.length || Object.keys(state.teacherColors).length;
+  const studentCount = state.students.length || new Set(state.schedule.map(s => s.student)).size;
+  $("sTeacher").textContent = teacherCount;
+  $("sStudent").textContent = studentCount;
+
+  const count = {};
+  state.schedule.forEach(s => count[s.hour] = (count[s.hour] || 0) + 1);
+  const top = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
+  $("sBusy").textContent = top ? `${pad(top[0])}.00` : "-";
+
+  const hours = activeHours();
+  if(hours.length){
+    $("subtitle").textContent = `Jam kerja ${pad(hours[0])}.00 – ${pad(hours[hours.length - 1] + 1)}.00 · 1 sesi = 1 jam`;
+  }
+}
+
+function renderStatusBanner(){
+  const banner = $("statusBanner");
+  const footer = $("footerText");
+
+  if(state.loading){
+    banner.className = "banner live";
+    banner.innerHTML = `<div class="left"><span class="pill muted">⏳ Memuat data…</span><span>Mengambil data terbaru dari Google Sheets via Apps Script.</span></div>`;
+    return;
+  }
+
+  if(state.error){
+    banner.className = "banner error";
+    banner.innerHTML = `<div class="left"><span class="pill err">⚠️ Gagal Sinkronisasi</span><span>${esc(state.error)}</span></div>
+      <div class="actions"><button type="button" class="btn" id="bannerRetry">Coba Lagi</button><button type="button" class="btn" id="bannerConfig">Ubah URL API</button></div>`;
+    $("bannerRetry").addEventListener("click", () => loadData(true));
+    $("bannerConfig").addEventListener("click", openApiModal);
+    return;
+  }
+
+  if(state.mode === "live"){
+    const timeStr = state.lastSync
+      ? `${pad(state.lastSync.getHours())}.${pad(state.lastSync.getMinutes())}.${pad(state.lastSync.getSeconds())}`
+      : "-";
+    banner.className = "banner live";
+    banner.innerHTML = `<div class="left"><span class="pill ok">● Live Google Sheets</span><span>Sumber: <b>${esc(state.spreadsheetName || "Spreadsheet")}</b> · Sinkron terakhir ${esc(timeStr)}</span></div>`;
+    footer.textContent = `Terhubung ke Google Sheets via Apps Script · ${state.teachers.length} guru, ${state.students.length} murid, ${state.schedule.length} sesi aktif.`;
+  }else{
+    banner.className = "banner demo";
+    banner.innerHTML = `<div class="left"><span class="pill warn">Mode Demo</span><span>Saat ini memakai data contoh bawaan. Hubungkan URL Web App Apps Script agar data diambil dari Google Sheets.</span></div>
+      <div class="actions"><button type="button" class="btn" id="bannerConnect">Hubungkan API</button></div>`;
+    $("bannerConnect").addEventListener("click", openApiModal);
+    footer.textContent = "Dashboard frontend · Mode Demo (tempel URL Web App ke CONFIG.API_URL sebelum deploy ke Vercel).";
+  }
+}
+
+function rebuildDynamicControls(){
+  const select = $("fTeacher");
+  const prevTeacher = state.teacher;
+  select.innerHTML = `<option value="">Semua Teacher</option>`;
+  $("legend").innerHTML = "";
+
+  Object.keys(state.teacherColors).forEach(t => {
+    const opt = document.createElement("option");
+    opt.value = t;
+    opt.textContent = t;
+    select.appendChild(opt);
+    $("legend").insertAdjacentHTML(
+      "beforeend",
+      `<span><i class="dot" style="background:${safeColor(state.teacherColors[t])}"></i>${esc(t)}</span>`
+    );
+  });
+  if(prevTeacher && Object.prototype.hasOwnProperty.call(state.teacherColors, prevTeacher)){
+    select.value = prevTeacher;
+  }else{
+    state.teacher = "";
+  }
+
+  const days = activeDays();
+  if(state.day !== "all" && Number(state.day) >= days.length){
+    state.day = "all";
+  }
+  const tabs = [["all", "Semua Hari"], ...days.map((d, i) => [String(i), d])];
+  $("dayTabs").innerHTML = tabs
+    .map(([v, l]) => `<button type="button" data-d="${esc(v)}" class="${String(state.day) === v ? "active" : ""}">${esc(l)}</button>`)
+    .join("");
+}
+
+function render(){
+  const isScheduleView = state.view === "grid" || state.view === "list";
+  $("dayTabs").style.display = isScheduleView ? "flex" : "none";
+  $("legend").style.display = isScheduleView ? "flex" : "none";
+
+  if(state.view === "teachers"){
+    $("q").placeholder = "Cari nama guru atau bidang/mapel…";
+    $("panel").innerHTML = renderTeachers();
+  }else if(state.view === "students"){
+    $("q").placeholder = "Cari nama murid, kelas, atau wali…";
+    $("panel").innerHTML = renderStudents();
+  }else{
+    $("q").placeholder = "Cari murid, materi, atau catatan…";
+    const data = filteredSchedule();
+    $("panel").innerHTML = state.view === "grid" ? renderGrid(data) : renderList(data);
+  }
+}
+
+function bindEvents(){
+  $("dayTabs").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if(!b) return;
+    state.day = b.dataset.d;
+    [...$("dayTabs").children].forEach(x => x.classList.toggle("active", x === b));
+    render();
+  });
+
+  $("fTeacher").addEventListener("change", e => {
+    state.teacher = e.target.value;
+    render();
+  });
+
+  $("q").addEventListener("input", e => {
+    state.q = e.target.value;
+    render();
+  });
+
+  $("viewSwitch").addEventListener("click", e => {
+    const b = e.target.closest("button");
+    if(!b) return;
+    state.view = b.dataset.v;
+    [...$("viewSwitch").children].forEach(x => x.classList.toggle("active", x === b));
+    render();
+  });
+
+  $("btnRefresh").addEventListener("click", () => loadData(true));
+  $("btnApi").addEventListener("click", openApiModal);
+  $("btnCloseModal").addEventListener("click", closeApiModal);
+  $("apiModal").addEventListener("click", e => {
+    if(e.target === $("apiModal")) closeApiModal();
+  });
+
+  $("btnSaveApi").addEventListener("click", () => {
+    const url = $("apiUrlInput").value.trim();
+    try{
+      if(url){
+        localStorage.setItem(STORAGE_KEY_API, url);
+      }else{
+        localStorage.removeItem(STORAGE_KEY_API);
+      }
+    }catch{}
+    closeApiModal();
+    loadData(true);
+  });
+
+  $("btnUseDemo").addEventListener("click", () => {
+    try{ localStorage.removeItem(STORAGE_KEY_API); }catch{}
+    $("apiUrlInput").value = "";
+    closeApiModal();
+    if(CONFIG.API_URL){
+      alert("Catatan: CONFIG.API_URL di dalam file HTML masih terisi. Kosongkan CONFIG.API_URL jika ingin menonaktifkan koneksi API.");
+    }
+    loadData(false);
+  });
+}
+
+function openApiModal(){
+  $("apiUrlInput").value = getActiveApiUrl();
+  $("apiModal").classList.add("open");
+  $("apiModal").setAttribute("aria-hidden", "false");
+  $("apiUrlInput").focus();
+}
+
+function closeApiModal(){
+  $("apiModal").classList.remove("open");
+  $("apiModal").setAttribute("aria-hidden", "true");
+}
+
+function tick(){
+  const n = new Date();
+  const hari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"][n.getDay()];
+  $("clock").innerHTML = `<b>${hari}</b>, ${n.toLocaleDateString("id-ID",{day:"numeric",month:"long",year:"numeric"})} · ${pad(n.getHours())}.${pad(n.getMinutes())}`;
+}
+
+bindEvents();
+tick();
+setInterval(tick, 30000);
+loadData(false);
+if(CONFIG.AUTO_REFRESH_MS > 0){
+  setInterval(() => {
+    if(getActiveApiUrl()) loadData(true);
+  }, CONFIG.AUTO_REFRESH_MS);
+}
+</script>
+</body>
+</html>
