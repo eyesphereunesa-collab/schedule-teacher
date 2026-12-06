@@ -1,14 +1,14 @@
 # Dashboard Jadwal Mengajar
 
-Frontend dashboard statis ([dashboard-jadwal-mengajar.html](dashboard-jadwal-mengajar.html)) yang membaca data **Jadwal**, **Guru**, dan **Murid** dari **Google Sheets** melalui **Google Apps Script Web App**, siap diunggah ke **Vercel**.
+Frontend dashboard statis ([index.html](index.html)) yang membaca data **Jadwal**, **Guru**, dan **Murid** dari **Google Sheets** melalui **Google Apps Script Web App**, siap diunggah ke **Vercel**.
 
 ---
 
 ## Struktur Proyek
 
 - `apps-script/Code.gs` — Script Google Apps Script (generator template spreadsheet otomatis + Web App JSON API).
-- `dashboard-jadwal-mengajar.html` — UI dashboard (Grid Mingguan, Daftar per Jam, Data Guru, Data Murid).
-- `vercel.json` & `.vercelignore` — Konfigurasi agar halaman utama (`/`) di Vercel langsung membuka `dashboard-jadwal-mengajar.html`.
+- `index.html` — UI dashboard (Grid Mingguan, Daftar per Jam, Data Guru, Data Murid), otomatis disajikan Vercel di `/`.
+- `.vercelignore` — Mengecualikan folder `apps-script/` dan `README.md` saat deploy ke Vercel.
 
 ---
 
@@ -55,8 +55,8 @@ Ada dua cara (pilih salah satu):
 
 ## Langkah 3: Hubungkan UI & Unggah ke Vercel
 
-1. **Uji cepat (opsional):** Buka `dashboard-jadwal-mengajar.html` di browser, klik tombol **⚙️ API**, tempel URL `/exec`, lalu klik **Simpan & Muat Data**.
-2. **Untuk publikasi di Vercel:** Buka `dashboard-jadwal-mengajar.html`, cari bagian `CONFIG` di awal `<script>`, lalu isi `API_URL`:
+1. **Uji cepat (opsional):** Buka `index.html` di browser, klik tombol **⚙️ API**, tempel URL `/exec`, lalu klik **Simpan & Muat Data**.
+2. **Untuk publikasi di Vercel:** Buka `index.html`, cari bagian `CONFIG` di awal `<script>`, lalu isi `API_URL`:
    ```js
    const CONFIG = {
      API_URL: "https://script.google.com/macros/s/PASTE_ID_ANDA/exec",

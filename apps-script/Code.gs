@@ -8,7 +8,7 @@
  * 2. Jalankan fungsi `setupTemplate` sekali untuk otomatis membuat sheet `Jadwal`, `Guru`, `Murid`,
  *    lengkap dengan header, dropdown validasi, format kolom, dan data contoh.
  * 3. Deploy > New deployment > Web app (Execute as: Me, Who has access: Anyone).
- * 4. Salin URL `/exec` lalu tempel ke `CONFIG.API_URL` di `dashboard-jadwal-mengajar.html`.
+ * 4. Salin URL `/exec` lalu tempel ke `CONFIG.API_URL` di `index.html`.
  */
 
 // Opsional: isi ID Spreadsheet jika script standalone ingin menunjuk ke file tertentu.
